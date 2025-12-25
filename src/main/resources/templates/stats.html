@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Статистика загрузок</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
+    <style>
+        :root {
+            --bg-color: #f5f5f5;
+            --text-color: #333;
+            --card-bg: white;
+            --header-bg: #2c3e50;
+            --primary-color: #3498db;
+            --hover-color: #ecf0f1;
+            --table-header: #34495e;
+            --table-even: #f8f9fa;
+            --table-hover: #e8f4fd;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #1a1a1a;
+            --text-color: #e0e0e0;
+            --card-bg: #2d2d2d;
+            --header-bg: #34495e;
+            --primary-color: #2980b9;
+            --hover-color: #3d3d3d;
+            --table-header: #2c3e50;
+            --table-even: #3d3d3d;
+            --table-hover: #4a4a4a;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .theme-switch {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--card-bg);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            font-size: 20px;
+            z-index: 1000;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        .header {
+            background-color: var(--header-bg);
+            color: white;
+            padding: 20px;
+            border-radius: 8px 8px 0 0;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .content-container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background-color: var(--table-header);
+            color: white;
+            font-weight: bold;
+            position: relative;
+        }
+
+        tr:nth-child(even) {
+            background-color: var(--table-even);
+        }
+
+        tr:hover {
+            background-color: var(--table-hover);
+        }
+
+        .stats-box {
+            background-color: var(--hover-color);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .stats-box p {
+            margin: 8px 0;
+            font-size: 16px;
+        }
+
+        .navigation {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .navigation a {
+            text-decoration: none;
+            color: var(--text-color);
+            margin: 0 15px;
+            font-weight: bold;
+            padding: 8px 16px;
+            border-radius: 4px;
+            background-color: var(--card-bg);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: background-color 0.3s;
+        }
+
+        .navigation a:hover {
+            background-color: var(--hover-color);
+            text-decoration: none;
+        }
+
+        h2 {
+            color: var(--text-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: var(--card-bg);
+            color: var(--text-color);
+        }
+
+        .search-box button {
+            padding: 10px 15px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .export-buttons {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .export-buttons button {
+            padding: 10px 15px;
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .export-buttons button:hover {
+            background-color: #219653;
+        }
+
+        .copy-btn {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: #333;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+        }
+
+        .copy-btn:hover .tooltip {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+<button class="theme-switch" onclick="toggleTheme()">🌙</button>
+
+<div class="container">
+    <div class="navigation">
+        <a href="/">🏠 На главную</a>
+        <a href="/upload">📤 Загрузка XML</a>
+    </div>
+
+    <div class="header">
+        <h1>Статистика загрузок XML</h1>
+        <p>Просмотр статистики загрузок и ошибок валидации</p>
+    </div>
+
+    <div class="content-container">
+        <!-- Статистика -->
+        <div class="section">
+            <h2>📈 Общая статистика</h2>
+            <div class="stats-box">
+                <p><strong>📦 Всего загрузок:</strong> <span id="totalUploads">-</span></p>
+                <p><strong>✅ Успешных:</strong> <span id="successfulUploads">-</span></p>
+                <p><strong>⚠️ Всего ошибок валидации:</strong> <span id="totalErrors">-</span></p>
+                <p><strong>📚 Всего книг в базе:</strong> <span id="totalBooks">-</span></p>
+            </div>
+        </div>
+
+        <!-- Экспорт данных -->
+        <div class="section">
+            <h2>📥 Экспорт данных</h2>
+            <div class="export-buttons">
+                <button onclick="exportToCSV('uploadLogsTable', 'загрузки')">
+                    📊 CSV - Загрузки
+                </button>
+                <button onclick="exportToCSV('booksTable', 'книги')">
+                    📚 CSV - Книги
+                </button>
+                <button onclick="exportToCSV('validationErrorsTable', 'ошибки')">
+                    ⚠️ CSV - Ошибки
+                </button>
+            </div>
+        </div>
+
+        <!-- Таблица загрузок -->
+        <div class="section">
+            <h2>📋 Последние загрузки</h2>
+            <div class="search-box">
+                <input type="text" id="searchUploads" placeholder="🔍 Поиск по файлам, статусу...">
+                <button onclick="searchTable('uploadLogsTable', 'searchUploads')">Поиск</button>
+            </div>
+            <table id="uploadLogsTable">
+                <thead>
+                <tr>
+                    <th>ID<button class="copy-btn" onclick="copyTableData('uploadLogsTable')" title="Копировать таблицу">📋</button></th>
+                    <th>Файл</th>
+                    <th>Статус</th>
+                    <th>Сообщение об ошибке</th>
+                    <th>Количество записей</th>
+                    <th>Время обработки (мс)</th>
+                    <th>IP пользователя</th>
+                    <th>Дата создания</th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- Данные будут загружены через JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Таблица книг -->
+        <div class="section">
+            <h2>📖 Загруженные книги</h2>
+            <div class="search-box">
+                <input type="text" id="searchBooks" placeholder="🔍 Поиск по названию, автору...">
+                <button onclick="searchTable('booksTable', 'searchBooks')">Поиск</button>
+            </div>
+            <table id="booksTable">
+                <thead>
+                <tr>
+                    <th>ID<button class="copy-btn" onclick="copyTableData('booksTable')" title="Копировать таблицу">📋</button></th>
+                    <th>Название</th>
+                    <th>Автор</th>
+                    <th>Дата публикации</th>
+                    <th>ISBN</th>
+                    <th>ID загрузки</th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- Данные будут загружены через JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Таблица ошибок -->
+        <div class="section">
+            <h2>🚨 Ошибки валидации</h2>
+            <div class="search-box">
+                <input type="text" id="searchErrors" placeholder="🔍 Поиск по типу ошибки, сообщению...">
+                <button onclick="searchTable('validationErrorsTable', 'searchErrors')">Поиск</button>
+            </div>
+            <table id="validationErrorsTable">
+                <thead>
+                <tr>
+                    <th>ID<button class="copy-btn" onclick="copyTableData('validationErrorsTable')" title="Копировать таблицу">📋</button></th>
+                    <th>ID загрузки</th>
+                    <th>Тип ошибки</th>
+                    <th>Сообщение</th>
+                    <th>Номер строки</th>
+                    <th>Номер символа</th>
+                    <th>Дата создания</th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- Данные будут загружены через JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Управление темой
+    function toggleTheme() {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+
+        const button = document.querySelector('.theme-switch');
+        button.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+    }
+
+    // Загрузить тему из localStorage
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.querySelector('.theme-switch').textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+
+    // Функция для правильного экранирования CSV данных
+    function escapeCSV(str) {
+        if (str === null || str === undefined) return '';
+
+        str = String(str);
+
+        // Если строка содержит: ; " \n \r
+        if (str.includes(';') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+            // Экранируем кавычки (удваиваем их)
+            str = str.replace(/"/g, '""');
+            // Оборачиваем в кавычки
+            str = '"' + str + '"';
+        }
+
+        return str;
+    }
+
+    // Функции для работы с таблицами
+    function searchTable(tableId, searchInputId) {
+        const input = document.getElementById(searchInputId);
+        const filter = input.value.toLowerCase();
+        const table = document.getElementById(tableId);
+        const tr = table.getElementsByTagName('tr');
+
+        for (let i = 1; i < tr.length; i++) {
+            let found = false;
+            const td = tr[i].getElementsByTagName('td');
+            for (let j = 0; j < td.length; j++) {
+                if (td[j]) {
+                    const txtValue = td[j].textContent || td[j].innerText;
+                    if (txtValue.toLowerCase().indexOf(filter) > -1) {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            tr[i].style.display = found ? '' : 'none';
+        }
+    }
+
+    function copyTableData(tableId) {
+        const table = document.getElementById(tableId);
+
+        // Создаем HTML таблицу для корректного копирования
+        let htmlContent = '<table border="1" style="border-collapse: collapse; width: 100%;">';
+
+        // Заголовки
+        htmlContent += '<thead><tr style="background-color: #f0f0f0;">';
+        for (let i = 0; i < table.rows[0].cells.length - 1; i++) {
+            const headerText = table.rows[0].cells[i].textContent.replace('📋', '').trim();
+            htmlContent += `<th style="padding: 8px; border: 1px solid #ddd; text-align: left;"><strong>${headerText}</strong></th>`;
+        }
+        htmlContent += '</tr></thead>';
+
+        // Данные
+        htmlContent += '<tbody>';
+        for (let i = 1; i < table.rows.length; i++) {
+            const row = table.rows[i];
+            if (row.style.display !== 'none') {
+                htmlContent += '<tr>';
+                for (let j = 0; j < row.cells.length - 1; j++) {
+                    let cellData = row.cells[j].textContent;
+                    // Заменяем переносы строк на <br> для HTML
+                    cellData = cellData.replace(/\n/g, '<br>');
+                    htmlContent += `<td style="padding: 8px; border: 1px solid #ddd;">${cellData}</td>`;
+                }
+                htmlContent += '</tr>';
+            }
+        }
+        htmlContent += '</tbody></table>';
+
+        // Создаем оба варианта: HTML и текстовый
+        const textContent = tableToText(table);
+
+        // Пытаемся скопировать как HTML
+        copyWithBothFormats(htmlContent, textContent);
+    }
+
+    // Функция для создания текстовой версии (как было раньше)
+    function tableToText(table) {
+        let text = '';
+
+        // Заголовки
+        const headers = [];
+        for (let i = 0; i < table.rows[0].cells.length - 1; i++) {
+            headers.push(table.rows[0].cells[i].textContent.replace('📋', '').trim());
+        }
+        text += headers.join('\t') + '\n';
+
+        // Данные
+        for (let i = 1; i < table.rows.length; i++) {
+            const row = table.rows[i];
+            if (row.style.display !== 'none') {
+                const rowData = [];
+                for (let j = 0; j < row.cells.length - 1; j++) {
+                    let cellData = row.cells[j].textContent.replace(/\n/g, ' ');
+                    rowData.push(cellData);
+                }
+                text += rowData.join('\t') + '\n';
+            }
+        }
+
+        return text;
+    }
+
+    // Функция для копирования с обоими форматами
+    function copyWithBothFormats(html, text) {
+        // Создаем элемент для копирования
+        const container = document.createElement('div');
+        container.innerHTML = html;
+
+        // Добавляем в DOM
+        document.body.appendChild(container);
+
+        // Выделяем содержимое
+        const range = document.createRange();
+        range.selectNode(container);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        try {
+            // Пытаемся скопировать
+            const successful = document.execCommand('copy');
+
+            if (successful) {
+                alert('📋 Таблица скопирована в буфер обмена!');
+            } else {
+                // Fallback: копируем только текст
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('📋 Данные таблицы скопированы в буфер обмена (текстовый формат)');
+                });
+            }
+        } catch (err) {
+            // Fallback для старых браузеров
+            try {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('📋 Данные таблицы скопированы в буфер обмена (текстовый формат)');
+                });
+            } catch (err2) {
+                alert('❌ Не удалось скопировать таблицу');
+            }
+        } finally {
+            // Очищаем выделение и удаляем контейнер
+            selection.removeAllRanges();
+            document.body.removeChild(container);
+        }
+    }
+
+    function exportToCSV(tableId, filename) {
+        const table = document.getElementById(tableId);
+        let csv = [];
+
+        // Заголовки
+        const headers = [];
+        for (let i = 0; i < table.rows[0].cells.length - 1; i++) {
+            headers.push(escapeCSV(table.rows[0].cells[i].textContent.replace('📋', '').trim()));
+        }
+        csv.push(headers.join(';')); // Используем точку с запятой для лучшей совместимости с Excel
+
+        // Данные
+        for (let i = 1; i < table.rows.length; i++) {
+            const row = table.rows[i];
+            const rowData = [];
+            for (let j = 0; j < row.cells.length - 1; j++) {
+                let cellData = row.cells[j].textContent;
+                rowData.push(escapeCSV(cellData));
+            }
+            csv.push(rowData.join(';'));
+        }
+
+        // Создание и скачивание файла
+        const csvContent = '\uFEFF' + csv.join('\r\n'); // BOM для корректного отображения кириллицы в Excel
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `${filename}_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // Загрузка данных
+    fetch('/stats/api/stats')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Stats data:', data);
+            document.getElementById('totalUploads').textContent = data.totalUploads || 0;
+            document.getElementById('successfulUploads').textContent = data.successfulUploads || 0;
+            document.getElementById('totalErrors').textContent = data.totalErrors || 0;
+            document.getElementById('totalBooks').textContent = data.totalBooks || 0;
+        })
+        .catch(error => {
+            console.error('Error loading stats:', error);
+        });
+
+    fetch('/stats/api/logs')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Logs data:', data);
+            const tbody = document.querySelector('#uploadLogsTable tbody');
+            tbody.innerHTML = '';
+            data.forEach(log => {
+                const row = tbody.insertRow();
+                row.insertCell(0).textContent = log.id || '—';
+                row.insertCell(1).textContent = log.filename || '—';
+                row.insertCell(2).textContent = log.status || '—';
+                row.insertCell(3).textContent = log.errorMessage || '—';
+                row.insertCell(4).textContent = log.recordsProcessed || '—';
+                row.insertCell(5).textContent = log.processingTime || '—';
+                row.insertCell(6).textContent = log.userIp || '—';
+                row.insertCell(7).textContent = log.createdAt || '—';
+            });
+        })
+        .catch(error => {
+            console.error('Error loading logs:', error);
+        });
+
+    fetch('/stats/api/books')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Books data:', data);
+            const tbody = document.querySelector('#booksTable tbody');
+            tbody.innerHTML = '';
+            data.forEach(book => {
+                const row = tbody.insertRow();
+                row.insertCell(0).textContent = book.id || '—';
+                row.insertCell(1).textContent = book.name || '—';
+                row.insertCell(2).textContent = book.author || '—';
+                row.insertCell(3).textContent = book.publishDate || '—';
+                row.insertCell(4).textContent = book.isbn || '—';
+                row.insertCell(5).textContent = book.uploadLog?.id || '—';
+            });
+        })
+        .catch(error => {
+            console.error('Error loading books:', error);
+        });
+
+    fetch('/stats/api/errors')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Errors data:', data);
+            const tbody = document.querySelector('#validationErrorsTable tbody');
+            tbody.innerHTML = '';
+            data.forEach(error => {
+                const row = tbody.insertRow();
+                row.insertCell(0).textContent = error.id || '—';
+                row.insertCell(1).textContent = error.uploadLog?.id || '—';
+                row.insertCell(2).textContent = error.errorType || '—';
+                row.insertCell(3).textContent = error.errorMessage || '—';
+                row.insertCell(4).textContent = error.lineNumber || '—';
+                row.insertCell(5).textContent = error.columnNumber || '—';
+                row.insertCell(6).textContent = error.createdAt || '—';
+            });
+        })
+        .catch(error => {
+            console.error('Error loading errors:', error);
+        });
+
+    // Поиск при нажатии Enter
+    document.getElementById('searchUploads').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') searchTable('uploadLogsTable', 'searchUploads');
+    });
+
+    document.getElementById('searchBooks').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') searchTable('booksTable', 'searchBooks');
+    });
+
+    document.getElementById('searchErrors').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') searchTable('validationErrorsTable', 'searchErrors');
+    });
+</script>
+</body>
+</html>
